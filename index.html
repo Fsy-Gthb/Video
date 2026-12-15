@@ -3,462 +3,316 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-<title>Ebson Bordir — Immersive Production Floor</title>
+<title>Suasana Kampung Pagi Hari — Capsule Geometry 3D (5 Detik)</title>
 <style>
-  :root{color-scheme:dark}
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Inter,system-ui,Arial,sans-serif}
-  #stage-wrap{position:fixed;inset:0;display:grid;place-items:center;background:#090c10}
-  #canvas-holder{position:relative;width:100%;height:100%;transition:width .25s ease,height .25s ease}
-  #canvas-holder.ratio-9-16{width:min(100vw,calc(100vh * 9 / 16));height:min(100vh,calc(100vw * 16 / 9));box-shadow:0 0 60px #000c}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#12171d;font-family:Inter,system-ui,Arial,sans-serif}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center;background:#0d1116}
+  #holder{position:relative;width:100%;height:100%;transition:width .25s ease,height .25s ease}
+  #holder.ratio-9-16{width:min(100vw,calc(100vh * 9 / 16));height:min(100vh,calc(100vw * 16 / 9));box-shadow:0 0 60px #000c}
   canvas{display:block;width:100%;height:100%}
-  #hud{position:fixed;inset:0;pointer-events:none;color:#f7f4e9;transition:opacity .2s ease}
-  body.clean-record #hud{opacity:0;pointer-events:none}
-  .brand{position:absolute;left:22px;top:18px;text-shadow:0 2px 12px #000;letter-spacing:.13em;font-size:11px;color:#f5d85a}
-  .brand b{display:block;font-size:18px;letter-spacing:.19em;color:white;margin-top:4px}
-  #help{position:absolute;left:22px;bottom:20px;padding:12px 15px;border:1px solid #ffffff35;border-radius:10px;background:#10151acc;backdrop-filter:blur(12px);font-size:12px;line-height:1.7;max-width:295px}
-  #cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 8px #fff}
-  #caption{position:absolute;right:22px;bottom:22px;text-align:right;font-size:11px;letter-spacing:.08em;color:#fff9;text-shadow:0 2px 8px #000}
-  #start{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0b1117aa,#090d12dd)}
-  #start .panel{width:min(480px,calc(100% - 40px));padding:28px;border:1px solid #ffffff30;border-radius:18px;background:linear-gradient(145deg,#202b31ed,#11191fee);box-shadow:0 30px 90px #0009}
-  #start h1{margin:0 0 8px;font-size:25px;letter-spacing:.12em}
-  #start p{color:#c7d0d1;font-size:13px;line-height:1.65;margin:8px 0}
-  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-  button{border:0;border-radius:8px;font-weight:800;letter-spacing:.08em;padding:12px 16px;cursor:pointer;font-size:12px}
-  #enter{background:#f2d329;color:#161616}
-  #auto-rec{background:#23b26d;color:#08140e}
-  .ratio-btn{background:#25323a;color:#e7eef0;border:1px solid #ffffff2b}
-  .ratio-btn.active{background:#f2d329;color:#161616;border-color:#f2d329}
-  #status{color:#f1d957;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
-  @media(max-width:600px){#help{font-size:10px;max-width:210px;bottom:12px;left:12px}.brand{left:12px;top:12px}#caption{right:12px;bottom:12px;font-size:9px}}
+  #ui{position:fixed;inset:0;display:grid;place-items:center;background:rgba(13,18,24,.68);backdrop-filter:blur(8px);transition:opacity .2s ease}
+  body.playing #ui{opacity:0;pointer-events:none}
+  .card{width:min(400px,calc(100% - 40px));padding:24px;border-radius:16px;background:#1a222c;border:1px solid #ffffff26;color:#f5f3eb;text-align:center;box-shadow:0 24px 60px #0009}
+  .card h1{margin:0 0 8px;font-size:20px;letter-spacing:.06em}
+  .card p{margin:0 0 16px;font-size:13px;line-height:1.6;color:#c7d0d9}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button{border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:12px;letter-spacing:.06em;cursor:pointer}
+  .ratio{background:#283340;color:#e5ecf2}
+  .ratio.active{background:#f7c948;color:#171717}
+  #play{background:#34c77b;color:#08160f;width:100%;margin-top:10px;padding:13px 16px;font-size:13px}
 </style>
 </head>
 <body>
-<div id="stage-wrap">
-  <div id="canvas-holder"></div>
-</div>
-<div id="hud">
- <div class="brand">EBSON WORKSHOP <b>PRODUCTION FLOOR</b></div>
- <div id="cross"></div>
- <div id="help"><b>JELAJAHI RUANG PRODUKSI</b><br>W A S D / panah — berjalan<br>Mouse — melihat sekeliling<br>Shift — berjalan lebih cepat<br>E — sorot detail mesin terdekat<br>Esc — menu &amp; hentikan mode otomatis</div>
- <div id="caption">MULTI-HEAD EMBROIDERY · REAL-TIME WALKTHROUGH</div>
- <div id="start">
-  <div class="panel">
-   <div id="status">IMMERSIVE 3D EXPERIENCE</div>
-   <h1>EBSON BORDIR</h1>
-   <p>Masuki ruang produksi bordir dengan lorong marmer, dinding kuning, mesin multi-head, gulungan benang, lampu kerja, kain produksi, dan operator.</p>
-   <p><b>Format Tampilan:</b> pilih layar penuh/horizontal atau vertikal 9:16 untuk konten video pendek, lalu mulai jalan manual atau mode otomatis 18 detik (HUD tersembunyi).</p>
-   <div class="row">
-    <button type="button" class="ratio-btn active" data-ratio="full">FULLSCREEN / 16:9</button>
-    <button type="button" class="ratio-btn" data-ratio="9-16">VERTIKAL 9:16</button>
-   </div>
-   <div class="row">
-    <button type="button" id="enter">JALAN MANUAL (WASD)</button>
-    <button type="button" id="auto-rec">MODE VIDEO OTOMATIS (18s)</button>
-   </div>
+<div id="wrap"><div id="holder"></div></div>
+<div id="ui">
+  <div class="card">
+    <h1>KAMPUNG PAGI HARI</h1>
+    <p>Animasi 3D bergaya <b>Capsule Geometry</b> berdurasi 5 detik dengan sudut pandang kamera di dada (<i>chest-mounted</i>) berjalan menyusuri jalan kampung di pagi berkabut.</p>
+    <div class="row">
+      <button type="button" class="ratio active" data-ratio="9-16">VERTIKAL 9:16 (REELS/TIKTOK)</button>
+      <button type="button" class="ratio" data-ratio="full">FULLSCREEN 16:9</button>
+    </div>
+    <button type="button" id="play">MULAI ANIMASI (5 DETIK)</button>
   </div>
- </div>
 </div>
+
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const holder = document.getElementById('canvas-holder');
+const holder = document.getElementById('holder');
+holder.classList.add('ratio-9-16');
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xaaa79c);
-scene.fog = new THREE.FogExp2(0xaaa79c, 0.012);
-const camera = new THREE.PerspectiveCamera(76, holder.clientWidth / holder.clientHeight, .08, 100);
-camera.position.set(0, 1.68, 15.2);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+const skyColor = new THREE.Color(0xf6d8a8);
+scene.background = skyColor;
+scene.fog = new THREE.FogExp2(0xf4d3a1, 0.026);
+
+const camera = new THREE.PerspectiveCamera(74, holder.clientWidth / holder.clientHeight, 0.08, 120);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(holder.clientWidth, holder.clientHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.useLegacyLights = false;
 holder.appendChild(renderer.domElement);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new RoomEnvironment();
-const envTex = pmrem.fromScene(envScene, 0.04).texture;
-scene.environment = envTex;
-scene.environmentIntensity = .72;
-envScene.dispose(); pmrem.dispose();
+scene.environment = pmrem.fromScene(envScene, 0.05).texture;
+scene.environmentIntensity = 0.55;
+envScene.dispose();
+pmrem.dispose();
 
-const mat = (color, roughness=.7, metalness=0, extra={}) => {
-  if (typeof metalness === 'object') { extra = metalness; metalness = 0; }
-  return new THREE.MeshStandardMaterial({color, roughness, metalness, ...extra});
-};
-const yellow = mat(0xf1d000,.82), ceilingMat = mat(0xd8d7ce,.68), tileMat = mat(0xbab9b3,.22), grout = mat(0x777872,.9);
-const white = mat(0xe6e5df,.43), machineWhite = mat(0xc9c9c2,.38,.24), darkMetal = mat(0x343a3b,.3,.78), chrome = mat(0x9da6a5,.2,.88), black = mat(0x161a1b,.35,.5);
-const green = mat(0x087a68,.52,.12), redCloth = mat(0x8d1836,.96), whiteCloth = mat(0xe8e7df,.98);
-const threadColors = [0xd91c28,0xf1a51b,0xf2df33,0x138b54,0x1674bb,0x4b318d,0xe8e5da,0x222222,0xef6c9c,0x1bb7b0,0x9b673b,0x9aa1a4];
-const threadMats = threadColors.map(c => mat(c,.78));
-const boxGeo = new THREE.BoxGeometry(1,1,1);
+// Material lembut bergaya capsule stylised
+const mat = (color, roughness = 0.72, metalness = 0.02, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
-function box(parent,name,x,y,z,sx,sy,sz,material,cast=true,receive=true){
- const m=new THREE.Mesh(boxGeo,material);m.name=name;m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;
-}
-function cyl(parent,name,x,y,z,r1,r2,h,material,segments=16,rotX=0){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.name=name;m.position.set(x,y,z);m.rotation.x=rotX;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function sphere(parent,x,y,z,r,material,scaleY=1){
- const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),material);m.position.set(x,y,z);m.scale.y=scaleY;m.castShadow=true;parent.add(m);return m;
-}
-function tube(parent,points,r,material){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
- const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*5),r,6,false),material);m.castShadow=true;parent.add(m);return m;
-}
+const grassMat = mat(0x74a857, 0.88);
+const pathMat = mat(0xc7a982, 0.9);
+const stoneMat = mat(0x9da3a6, 0.85);
+const woodMat = mat(0x8c5a36, 0.82);
+const wallCream = mat(0xf4ebd9, 0.84);
+const wallMint = mat(0xb8d8c2, 0.84);
+const wallPeach = mat(0xf2c6a0, 0.84);
+const roofTerracotta = mat(0xc85a3b, 0.78);
+const roofTeal = mat(0x3f7c78, 0.78);
+const leafLight = mat(0x63a64b, 0.8);
+const leafDark = mat(0x417d38, 0.84);
+const leafGold = mat(0xb8b546, 0.82);
+const sunOrbMat = mat(0xfff1c4, 0.2, 0, { emissive: 0xffcf70, emissiveIntensity: 2.2 });
 
-function canvasTex(w,h,draw,repeatX=1,repeatY=1){
- const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');draw(ctx,w,h);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=8;return t;
-}
-const wallTex=canvasTex(512,512,(c,w,h)=>{
- c.fillStyle='#efd000';c.fillRect(0,0,w,h);
- for(let i=0;i<9500;i++){let x=Math.random()*w,y=Math.random()*h,a=Math.random()*.07;c.fillStyle=Math.random()>.5?`rgba(70,55,0,${a})`:`rgba(255,255,190,${a})`;c.fillRect(x,y,1+Math.random()*3,1+Math.random()*3);}
- for(let i=0;i<24;i++){c.strokeStyle='rgba(80,65,0,.10)';c.lineWidth=1+Math.random()*2;c.beginPath();c.moveTo(Math.random()*w,Math.random()*h);c.lineTo(Math.random()*w,Math.random()*h);c.stroke();}
-},3,1.3);
-const marbleTex=canvasTex(768,768,(c,w,h)=>{
- c.fillStyle='#c9c9c3';c.fillRect(0,0,w,h);
- for(let i=0;i<85;i++){let x=Math.random()*w,y=Math.random()*h;c.beginPath();c.moveTo(x,y);for(let j=0;j<6;j++){x+=Math.random()*100-50;y+=Math.random()*100-50;c.lineTo(x,y);}c.strokeStyle=`rgba(75,80,82,${.06+Math.random()*.18})`;c.lineWidth=1+Math.random()*5;c.stroke();}
- for(let i=0;i<8000;i++){c.fillStyle=`rgba(30,30,30,${Math.random()*.035})`;c.fillRect(Math.random()*w,Math.random()*h,1,1);}
-},2.5,7);
-const brushedTex=canvasTex(256,256,(c,w,h)=>{c.fillStyle='#b8b9b6';c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){c.fillStyle=`rgba(20,25,25,${Math.random()*.12})`;c.fillRect(Math.random()*w,Math.random()*h,Math.random()*60,.5+Math.random()*1.2);}},2,2);
-const clothTex=canvasTex(256,256,(c,w,h)=>{c.fillStyle='#deddd6';c.fillRect(0,0,w,h);for(let i=0;i<256;i++){c.strokeStyle='rgba(90,90,90,.08)';c.lineWidth=.6;c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke();}for(let i=0;i<1600;i++){c.fillStyle=`rgba(0,0,0,${Math.random()*.035})`;c.fillRect(Math.random()*w,Math.random()*h,1,1);}},3,3);
-yellow.map=wallTex;yellow.needsUpdate=true;
-tileMat.map=marbleTex;tileMat.needsUpdate=true;
-machineWhite.map=brushedTex;machineWhite.needsUpdate=true;
-whiteCloth.map=clothTex;whiteCloth.needsUpdate=true;
-
-box(scene,'floor',0,-.18,0,12,.35,38,tileMat,false,true);
-box(scene,'subfloor',0,-.38,0,12.2,.12,38.2,grout,false,false);
-for(let x=-5.9;x<=5.9;x+=1.2)box(scene,'floor grout',x,.002,0,.012,.008,38,grout,false,false);
-for(let z=-18;z<=18;z+=1.2)box(scene,'floor grout',0,.003,z,12,.008,.012,grout,false,false);
-box(scene,'left wall',-6.05,2.65,0,.18,5.3,38,yellow,false,true);
-box(scene,'right wall',6.05,2.65,0,.18,5.3,38,yellow,false,true);
-box(scene,'back wall',0,2.65,-19,12.2,5.3,.2,yellow,false,true);
-box(scene,'ceiling',0,5.35,0,12.2,.18,38.2,ceilingMat,false,true);
-for(let x of [-5.94,5.94])box(scene,'wall base scuff',x,.13,0,.05,.22,37.8,mat(0x9e8e55,.95),false,true);
-
-for(let i=0;i<75;i++){
- const x=(Math.random()-.5)*11,z=(Math.random()-.5)*36;
- const stain=new THREE.Mesh(new THREE.CircleGeometry(.025+Math.random()*.09,8),mat(0x77766f,.98,{transparent:true,opacity:.11}));
- stain.rotation.x=-Math.PI/2;stain.position.set(x,.008,z);scene.add(stain);
-}
-for(let z=-16;z<=16;z+=4){
- box(scene,'ceiling panel seam',0,5.245,z,11.8,.012,.025,mat(0x9a9b95,.8),false,false);
- for(let x of [-2.4,2.4]){
-  box(scene,'fluorescent housing',x,5.18,z,1.05,.09,.28,white);
-  box(scene,'fluorescent diffuser',x,5.125,z,.94,.025,.22,mat(0xf8fbff,.18,0,{emissive:0xe5f0ff,emissiveIntensity:1.4}));
-  const l=new THREE.PointLight(0xe6f1ff,105,8,1.8);l.position.set(x,4.95,z);scene.add(l);
- }
+// Helper bentuk utama berbasis CapsuleGeometry
+function cap(parent, r, len, x, y, z, material, rx = 0, ry = 0, rz = 0, cast = true, receive = true) {
+  const geo = new THREE.CapsuleGeometry(r, len, 10, 20);
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = cast;
+  m.receiveShadow = receive;
+  parent.add(m);
+  return m;
 }
 
-function makePoster(side,z,title,sub,color=0x202a32){
- const g=new THREE.Group();g.position.set(side*5.94,3.55,z);g.rotation.y=side===-1?Math.PI/2:-Math.PI/2;scene.add(g);
- const paper=mat(0xe7e2d1,.95);box(g,'paper',0,0,0,.82,1.12,.035,paper);
- box(g,'poster header',0,.36,.023,.72,.22,.012,mat(color,.9));
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=700;const c=canvas.getContext('2d');
- c.fillStyle='#eee9d8';c.fillRect(0,0,512,700);c.fillStyle='#18252a';c.fillRect(0,0,512,145);c.fillStyle='#f4d400';c.font='bold 43px Arial';c.fillText(title,28,91);
- c.fillStyle='#202a2d';c.font='bold 25px Arial';c.fillText(sub,28,205);
- for(let i=0;i<5;i++){c.fillStyle='#8b8d83';c.fillRect(30,260+i*58,430,5);c.fillRect(30,275+i*58,340+Math.random()*80,3);}
- c.fillStyle='#bd2725';c.beginPath();c.arc(390,520,72,0,Math.PI*2);c.strokeStyle='#bd2725';c.lineWidth=12;c.stroke();c.fillStyle='#bd2725';c.font='bold 25px Arial';c.fillText('!',380,535);
- const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
- const image=new THREE.Mesh(new THREE.PlaneGeometry(.78,1.08),new THREE.MeshBasicMaterial({map:tex}));image.position.z=.023;g.add(image);
- box(g,'tape top',0,.56,.045,.2,.06,.012,mat(0xc8b98a,.9,{transparent:true,opacity:.6}));
-}
-const posters=[[-1,-15,'NO SMOKING','AREA BEBAS ASAP'],[-1,-10,'KEBERSIHAN','JAGALAH AREA KERJA'],[-1,-5,'K3','UTAMAKAN KESELAMATAN'],[-1,0,'QUALITY','TELITI SETIAP JAHITAN'],[-1,5,'5R','RINGKAS RAPI RESIK'],[-1,10,'DISIPLIN','KERJA TEPAT WAKTU'],[-1,15,'EBSON','BORDIR BERKUALITAS'],[1,-14,'NO SMOKING','AREA BEBAS ASAP'],[1,-9,'KEBERSIHAN','JAGALAH AREA KERJA'],[1,-4,'K3','UTAMAKAN KESELAMATAN'],[1,1,'QUALITY','HASIL TERBAIK'],[1,6,'5R','RAPI DAN BERSIH'],[1,11,'TEAMWORK','KERJA BERSAMA'],[1,16,'EBSON','PRODUCTION TEAM']];
-posters.forEach(p=>makePoster(...p));
+// Tanah rumput & jalan setapak kampung dari susunan kapsul lebar
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), grassMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
 
-for(const side of [-1,1]){
- for(let z=-15;z<=14;z+=5){
-  const x=side*4.65;
-  box(scene,'worktop',x,.88,z,2.25,.14,4.5,white);
-  for(let dx of [-.88,.88])for(let dz of [-1.85,1.85])box(scene,'table legs',x+dx,.43,z+dz,.09,.82,.09,darkMetal);
-  box(scene,'table edge',x,.78,z,2.3,.045,4.55,mat(0xa9aaa5,.4,.25));
- }
-}
-
-function makeSpool(parent,x,y,z,color,height=.42){
- const group=new THREE.Group();group.position.set(x,y,z);parent.add(group);
- cyl(group,'spool core',0,height/2,0,.055,.055,height,mat(0xddd8c7,.8));
- cyl(group,'thread winding',0,height/2,0,.13,.13,height*.76,threadMats[color],24);
- cyl(group,'spool cap',0,height,0,.15,.15,.035,mat(0xaaa99e,.45));
- cyl(group,'spool base',0,.025,0,.16,.16,.05,chrome);
-}
-function makeHead(parent,x,y,z,index,headMat){
- const h=new THREE.Group();h.position.set(x,y,z);h.rotation.y=parent.position.x<0 ? Math.PI/2 : -Math.PI/2;parent.add(h);
- box(h,'head housing',0,0,0,.68,.72,.68,headMat);
- box(h,'head dark face',0,-.02,.355,.53,.42,.025,black);
- box(h,'head brand strip',0,-.25,.375,.5,.08,.025,mat(0x174d5a,.35));
- for(let i=0;i<6;i++){
-  let tx=-.23+i*.092;
-  cyl(h,'tension disc',tx,.32,.38,.035,.035,.025,chrome,12,Math.PI/2);
-  cyl(h,'tension knob',tx,.32,.405,.018,.018,.018,black,12,Math.PI/2);
-  tube(h,[[tx,.42,.42],[tx,.48,.45],[tx+.02,.52,.44]],.008,chrome);
- }
- for(let i=0;i<3;i++){
-  let nx=-.2+i*.2;
-  box(h,'needle bar',nx,-.35,.34,.025,.48,.025,chrome);
-  box(h,'needle clamp',nx,-.48,.38,.065,.09,.06,darkMetal);
-  cyl(h,'needle',nx,-.64,.4,.009,.009,.22,chrome,8);
-  tube(h,[[nx,.39,.41],[nx,.18,.44],[nx,-.02,.43],[nx,-.28,.42],[nx,-.54,.4]],.006,mat(0xddddcf,.5,.5));
- }
- box(h,'presser foot rail',0,-.68,.42,.55,.035,.16,chrome);
- box(h,'needle plate',0,-.79,.56,.82,.06,.78,mat(0x777e7d,.3,.75));
- box(h,'needle plate shine',0,-.755,.57,.68,.012,.62,chrome,false);
- sphere(h,-.27,.27,.38,.025,mat(0x36ff9c,.25,0,{emissive:0x1bff88,emissiveIntensity:2}));
- for(let sx of [-.29,.29])for(let sy of [-.3,.3])cyl(h,'face screw',sx,sy,.39,.018,.018,.012,chrome,10,Math.PI/2);
- tube(h,[[0,.58,.3],[.02,.35,.45],[.01,.08,.48],[.02,-.45,.47]],.009,threadMats[index%threadMats.length]);
- return h;
-}
-function makeMachineBank(side,baseZ){
- const g=new THREE.Group();g.position.set(side*4.55,0,baseZ);scene.add(g);
- box(g,'machine lower cabinet',0,1.42,0,1.9,.9,3.9,green);
- box(g,'cabinet front inset',side*.97,1.42,0,.035,.65,3.6,mat(0x0c4b45,.65));
- box(g,'machine upper beam',0,2.48,0,1.95,.5,4.1,machineWhite);
- box(g,'machine top cap',0,2.76,0,2.02,.12,4.2,darkMetal);
- box(g,'spool rack crossbar',0,3.12,0,1.95,.08,4.15,chrome);
- box(g,'front steel rail',side*1.01,2.12,0,.07,.12,4.1,chrome);
- box(g,'lower rail',side*1.04,.96,0,.08,.1,4.05,darkMetal);
- for(let i=0;i<6;i++){
-  const z=-1.62+i*.65;
-  const headMat=machineWhite.clone();
-  makeHead(g,side*.78,2.05,z,i+Math.round(baseZ),headMat);
-  for(let j=0;j<3;j++){
-   const xx=-.58+j*.55;
-   makeSpool(g,xx,3.18,z-.13,(i*3+j+Math.abs(Math.round(baseZ)))%threadColors.length,.48);
-   tube(g,[[xx,3.62,z-.13],[xx,3.78,z-.13],[side*.78,3.78,z],[side*.78,2.55,z]],.006,threadMats[(i*3+j)%threadMats.length]);
+for (let z = 14; z >= -46; z -= 1.35) {
+  const curveX = Math.sin(z * 0.08) * 1.15;
+  cap(scene, 1.35, 1.2, curveX, -1.22, z, pathMat, Math.PI / 2, 0, Math.PI / 2, false, true);
+  // Batu tepi jalan kapsul kecil
+  for (const side of [-1, 1]) {
+    if (Math.random() > 0.25) {
+      cap(scene, 0.14, 0.18, curveX + side * (1.42 + Math.random() * 0.2), 0.06, z + (Math.random() - 0.5) * 0.6, stoneMat, Math.PI / 2, Math.random() * 3, Math.PI / 2);
+    }
   }
- }
- box(g,'LED aluminum channel',side*.82,1.48,0,.11,.09,3.8,chrome,false);
- box(g,'white LED diffuser',side*.84,1.42,0,.1,.035,3.65,mat(0xeaf7ff,.15,0,{emissive:0xd9efff,emissiveIntensity:2.2}),false);
- box(g,'blue LED accent',side*.82,1.35,0,.1,.025,3.55,mat(0x27aaff,.2,0,{emissive:0x168dff,emissiveIntensity:1.6}),false);
- const l=new THREE.PointLight(0xd8f0ff,34,5,2);l.position.set(side*.45,1.72,0);g.add(l);
- const lb=new THREE.PointLight(0x168bff,12,3,2);lb.position.set(side*.35,1.28,0);g.add(lb);
- for(let i=0;i<12;i++){
-  let z=-1.75+i*.31;
-  cyl(g,'cabinet screw',side*1.0,1.12,z,.018,.018,.018,chrome,8,Math.PI/2);
- }
- box(g,'worn masking tape',side*.99,1.68,-1.45,.025,.12,.48,mat(0xc8b982,.95));
- box(g,'machine label',side*1.0,1.34,.1,.025,.2,.52,mat(0x26353a,.7));
- return g;
 }
-for(const side of [-1,1])for(let z of [-13,-4.4,4.2,12.8])makeMachineBank(side,z);
 
-function clothPiece(x,y,z,sx,sz,color,seed=1){
- const geom=new THREE.PlaneGeometry(sx,sz,24,28);const p=geom.attributes.position;
- for(let i=0;i<p.count;i++){
-  const xx=p.getX(i),yy=p.getY(i);
-  p.setZ(i,.035*Math.sin(xx*5+seed)*Math.cos(yy*3+seed)+.018*Math.sin(yy*11+seed*2));
- }
- geom.computeVertexNormals();
- const m=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color,roughness:.98,side:THREE.DoubleSide,map:color===0xe8e7df?clothTex:null}));
- m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
- if(color===0xe8e7df){
-  for(let k=0;k<8;k++){
-   const zz=z-sz*.3+k*.09;
-   tube(scene,[[x-.16,y+.035,zz],[x-.08,y+.045,zz+.02],[x,y+.04,zz],[x+.08,y+.045,zz-.02],[x+.16,y+.035,zz]],.008,k%2?threadMats[6]:threadMats[0]);
+// Rumah-rumah kampung bergaya capsule geometry
+function makeCapsuleHouse(x, z, rotY, wallM, roofM) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  scene.add(g);
+
+  // Badan rumah kapsul horizontal
+  cap(g, 1.45, 2.2, 0, 1.35, 0, wallM, 0, 0, Math.PI / 2);
+  // Atap kapsul bertumpuk
+  cap(g, 1.55, 2.5, 0, 2.35, 0, roofM, 0, 0, Math.PI / 2);
+  cap(g, 0.35, 2.7, 0, 3.65, 0, roofM, 0, 0, Math.PI / 2);
+  // Pintu & jendela kapsul
+  cap(g, 0.34, 0.75, 0, 0.75, 1.32, woodMat, 0, 0, 0);
+  for (const sx of [-1.15, 1.15]) {
+    cap(g, 0.24, 0.28, sx, 1.45, 1.28, mat(0xfff3c4, 0.3, 0, { emissive: 0xffd27d, emissiveIntensity: 0.65 }), 0, 0, 0);
   }
- }
- return m;
-}
-for(let i=0;i<20;i++){
- const side=i%2?1:-1,z=-15+Math.floor(i/2)*3.1,x=side*(4.5+(i%3-.8)*.28);
- clothPiece(x,1.02,z,1.8,2.1,i%3===0?0xe8e7df:0x8d1836,i+3);
-}
-for(const side of [-1,1])for(let i=0;i<4;i++){
- const x=side*4.55,z=-14+i*8.2;
- for(let n=0;n<3;n++){
-  let c=n===1?redCloth:whiteCloth;
-  const m=box(scene,'folded garment',x+(n%2)*.14,1.03+n*.075,z+(n%2)*.1,1.15,.09,1.0,c);
-  m.rotation.y=(Math.random()-.5)*.08;m.rotation.z=(Math.random()-.5)*.04;
- }
-}
-function embroideryPatch(x,y,z,kind){
- const patch=box(scene,'embroidered patch',x,y,z,.72,.025,.42,whiteCloth);patch.rotation.y=-.12;
- const colors=kind==='red'?[threadMats[0],threadMats[6]]:[threadMats[7],threadMats[6]];
- for(let i=0;i<9;i++){
-  const zz=z-.14+i*.035;
-  tube(scene,[[x-.25,y+.025,zz],[x-.12,y+.04,zz+.04],[x,y+.035,zz],[x+.12,y+.04,zz-.04],[x+.25,y+.025,zz]],.009,colors[i%2]);
- }
-}
-embroideryPatch(-4.45,1.14,15.4,'red');embroideryPatch(4.5,1.14,-15.2,'gray');
-
-const skin=mat(0x986b4c,.88),shirtCream=mat(0xd9d0b6,.9),shirtMaroon=mat(0x742a36,.9),pants=mat(0x20252a,.9),hair=mat(0x201c1a,.92);
-function makePerson(x,z,pose=0,shirt=shirtCream){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.48,5,8),shirt);torso.position.set(0,1.18,0);torso.rotation.x=pose?.24:0;g.add(torso);torso.castShadow=true;
- sphere(g,0,1.76,0,.17,skin,1.15);
- sphere(g,0,1.88,-.015,.17,hair,.72);
- for(const s of [-1,1]){
-  const arm=cyl(g,'operator arm',s*.27,1.2,pose?.26:-.12,.07,.065,.48,shirt,12);arm.rotation.z=s*(pose?.9:.42);arm.rotation.x=-.25;
-  sphere(g,s*.43,.99,.16,.065,skin);
-  cyl(g,'operator leg',s*.12,.48,0,.09,.075,.68,pants,12);
-  box(g,'work shoe',s*.12,.09,.08,.17,.12,.3,black);
- }
- return g;
-}
-makePerson(-3.55,14.5,1,shirtMaroon);
-makePerson(3.55,7.5,1,shirtCream);
-makePerson(-3.6,-1.5,0,shirtCream);
-makePerson(3.55,-10.5,1,shirtMaroon);
-
-box(scene,'aircon casing',-5.82,4.15,13.5,.42,.55,1.45,white);
-box(scene,'aircon vent',-5.58,4.03,13.5,.035,.16,1.15,darkMetal);
-for(let i=0;i<8;i++)box(scene,'aircon grille',-5.55,4.02,13.05+i*.13,.018,.012,.07,chrome,false);
-for(let i=0;i<3;i++){
- const fan=new THREE.Mesh(new THREE.TorusGeometry(.14,.018,8,24),darkMetal);fan.position.set(-5.54,4.18,13.15+i*.34);fan.rotation.y=Math.PI/2;scene.add(fan);
-}
-for(let side of [-1,1]){
- tube(scene,[[side*5.88,4.95,-18],[side*5.88,4.95,-8],[side*5.88,4.82,-8],[side*5.88,4.82,17]],.025,mat(0xaaa58c,.8));
- for(let z of [-16,-8,0,8,16])box(scene,'wall conduit clamp',side*5.86,4.82,z,.04,.12,.08,chrome);
+  // Teras tiang kapsul
+  for (const sx of [-1.45, 1.45]) {
+    cap(g, 0.1, 1.4, sx, 0.75, 1.55, woodMat);
+  }
 }
 
-const dustGeo=new THREE.BufferGeometry();const dust=[];
-for(let i=0;i<260;i++)dust.push((Math.random()-.5)*10,Math.random()*4.8-0.1,(Math.random()-.5)*34);
-dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));
-const dustMat=new THREE.PointsMaterial({color:0xfff4d8,size:.018,transparent:true,opacity:.23,depthWrite:false});
-const dustPoints=new THREE.Points(dustGeo,dustMat);scene.add(dustPoints);
+makeCapsuleHouse(-5.4, 4.5, 0.32, wallCream, roofTerracotta);
+makeCapsuleHouse(5.6, -1.5, -0.36, wallMint, roofTeal);
+makeCapsuleHouse(-5.8, -11.5, 0.25, wallPeach, roofTerracotta);
+makeCapsuleHouse(5.5, -18.5, -0.28, wallCream, roofTeal);
+makeCapsuleHouse(-5.2, -26.5, 0.22, wallMint, roofTerracotta);
 
-scene.add(new THREE.HemisphereLight(0xe5efff,0x66502a,1.05));
-scene.add(new THREE.AmbientLight(0xffffff,.24));
-for(let z=-15;z<=15;z+=5){
- const warm=new THREE.PointLight(0xffdf8a,22,9,2);warm.position.set(0,3.7,z);scene.add(warm);
+// Pohon kampung dari kapsul batang + kanopi kapsul bertumpuk
+function makeCapsuleTree(x, z, scale = 1, leafM = leafLight) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  scene.add(g);
+
+  cap(g, 0.24, 2.1, 0, 1.1, 0, woodMat);
+  cap(g, 0.14, 0.9, -0.38, 1.95, 0.1, woodMat, 0, 0, 0.55);
+  cap(g, 0.14, 0.9, 0.38, 2.0, -0.1, woodMat, 0, 0, -0.55);
+
+  cap(g, 1.05, 0.85, 0, 3.1, 0, leafM);
+  cap(g, 0.82, 0.65, -0.75, 2.75, 0.25, leafDark, 0.2, 0.3, 0.4);
+  cap(g, 0.82, 0.65, 0.78, 2.8, -0.2, leafM, -0.2, -0.3, -0.4);
 }
-const key=new THREE.DirectionalLight(0xfff3d9,1.35);key.position.set(-3,7,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-24;key.shadow.bias=-.0003;scene.add(key);
 
-const controls=new PointerLockControls(camera,renderer.domElement);
-const startEl=document.getElementById('start');
-let autoWalk=false, autoTimer=0;
-const AUTO_DURATION=18;
+const trees = [
+  [-3.4, 8.5, 1.05, leafLight],
+  [3.5, 5.2, 1.15, leafDark],
+  [-3.8, -4.5, 1.2, leafGold],
+  [3.6, -8.5, 1.0, leafLight],
+  [-3.7, -18.5, 1.25, leafDark],
+  [3.9, -24.5, 1.15, leafGold],
+  [-2.8, -32.0, 1.3, leafLight],
+  [3.1, -34.0, 1.25, leafDark]
+];
+trees.forEach(t => makeCapsuleTree(...t));
 
-const tourPath=new THREE.CatmullRomCurve3([
- new THREE.Vector3(0,1.68,15.5),
- new THREE.Vector3(-1.4,1.68,11.5),
- new THREE.Vector3(-2.1,1.64,5.5),
- new THREE.Vector3(1.8,1.66,-1.0),
- new THREE.Vector3(-1.6,1.66,-8.0),
- new THREE.Vector3(0,1.68,-14.5)
+// Pagar bambu/kayu kapsul & ayam kampung kecil dari kapsul
+for (let z = 9; z >= -28; z -= 1.6) {
+  const cx = Math.sin(z * 0.08) * 1.15;
+  cap(scene, 0.07, 0.65, cx - 2.1, 0.38, z, woodMat);
+  cap(scene, 0.07, 0.65, cx + 2.1, 0.38, z, woodMat);
+}
+cap(scene, 0.05, 36, -2.1, 0.58, -9.5, woodMat, Math.PI / 2, 0, 0);
+cap(scene, 0.05, 36, 2.1, 0.58, -9.5, woodMat, Math.PI / 2, 0, 0);
+
+// Ayam kampung mungil dari kapsul di pinggir jalan
+const chicken = new THREE.Group();
+chicken.position.set(1.15, 0, 1.8);
+scene.add(chicken);
+cap(chicken, 0.14, 0.16, 0, 0.22, 0, mat(0xf6efe2, 0.8), 0.3, 0, Math.PI / 2);
+cap(chicken, 0.08, 0.1, 0.14, 0.36, 0, mat(0xf6efe2, 0.8));
+cap(chicken, 0.035, 0.04, 0.15, 0.48, 0, mat(0xd93829, 0.6));
+
+// Matahari pagi & bukit kejauhan berbentuk kapsul raksasa
+cap(scene, 14, 38, -16, -4, -68, mat(0x739c68, 0.92), 0, 0, Math.PI / 2, false, false);
+cap(scene, 16, 44, 18, -5, -74, mat(0x638c5e, 0.92), 0, 0, Math.PI / 2, false, false);
+cap(scene, 3.2, 0.1, 4.5, 11.5, -62, sunOrbMat, 0, 0, 0, false, false);
+
+// Partikel embun/debu pagi bercahaya
+const dustGeo = new THREE.BufferGeometry();
+const dustArr = [];
+for (let i = 0; i < 220; i++) {
+  dustArr.push((Math.random() - 0.5) * 16, 0.3 + Math.random() * 4.5, 12 - Math.random() * 52);
+}
+dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustArr, 3));
+const dustPoints = new THREE.Points(
+  dustGeo,
+  new THREE.PointsMaterial({ color: 0xfff5d6, size: 0.035, transparent: true, opacity: 0.45, depthWrite: false })
+);
+scene.add(dustPoints);
+
+// Pencahayaan pagi keemasan (Golden Morning)
+scene.add(new THREE.HemisphereLight(0xfff1d6, 0x5c7a47, 1.1));
+const morningSun = new THREE.DirectionalLight(0xffd794, 2.35);
+morningSun.position.set(8, 12, -26);
+morningSun.castShadow = true;
+morningSun.shadow.mapSize.set(2048, 2048);
+morningSun.shadow.camera.left = -18;
+morningSun.shadow.camera.right = 18;
+morningSun.shadow.camera.top = 18;
+morningSun.shadow.camera.bottom = -36;
+morningSun.shadow.bias = -0.0004;
+scene.add(morningSun);
+
+// Jalur kamera orang pertama setinggi dada (chest-mounted: y ≈ 1.28m) selama 5 detik
+const DURATION = 5.0;
+const chestPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, 1.28, 9.5),
+  new THREE.Vector3(0.42, 1.28, 4.5),
+  new THREE.Vector3(0.15, 1.28, -0.5),
+  new THREE.Vector3(-0.48, 1.28, -5.5),
+  new THREE.Vector3(-0.2, 1.28, -10.5)
 ]);
-const lookPath=new THREE.CatmullRomCurve3([
- new THREE.Vector3(-2.6,1.85,11.0),
- new THREE.Vector3(-3.8,1.82,6.5),
- new THREE.Vector3(3.4,1.88,1.5),
- new THREE.Vector3(-3.5,1.85,-5.5),
- new THREE.Vector3(2.8,1.85,-11.5),
- new THREE.Vector3(0,1.80,-18.5)
+const lookPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.35, 1.38, 3.0),
+  new THREE.Vector3(0.95, 1.32, -1.5),
+  new THREE.Vector3(-0.65, 1.42, -6.5),
+  new THREE.Vector3(0.25, 1.52, -12.5),
+  new THREE.Vector3(0.8, 1.65, -20.0)
 ]);
 
-function setAutoMode(enabled){
- autoWalk=enabled;
- autoTimer=0;
- document.body.classList.toggle('clean-record',enabled);
- startEl.style.display=enabled?'none':'grid';
+let isPlaying = false;
+let elapsed = 0;
+
+function setIdlePose() {
+  const p = chestPath.getPointAt(0);
+  const t = lookPath.getPointAt(0);
+  camera.position.copy(p);
+  camera.lookAt(t);
 }
+setIdlePose();
 
-document.querySelectorAll('.ratio-btn').forEach(btn=>{
- btn.addEventListener('click',()=>{
-  document.querySelectorAll('.ratio-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  holder.classList.toggle('ratio-9-16',btn.dataset.ratio==='9-16');
-  updateSize();
- });
-});
-
-document.getElementById('enter').addEventListener('click',()=>{
- setAutoMode(false);
- controls.lock();
-});
-document.getElementById('auto-rec').addEventListener('click',()=>{
- if(controls.isLocked)controls.unlock();
- setAutoMode(true);
-});
-controls.addEventListener('lock',()=>{
- if(!autoWalk)startEl.style.display='none';
-});
-controls.addEventListener('unlock',()=>{
- if(!autoWalk)startEl.style.display='grid';
+document.querySelectorAll('.ratio').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ratio').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    holder.classList.toggle('ratio-9-16', btn.dataset.ratio === '9-16');
+    onResize();
+  });
 });
 
-const keys={};
-addEventListener('keydown',e=>{
- keys[e.code]=true;
- if(e.code==='KeyE')highlightNearest();
- if(e.code==='Escape'&&autoWalk)setAutoMode(false);
+document.getElementById('play').addEventListener('click', () => {
+  elapsed = 0;
+  isPlaying = true;
+  document.body.classList.add('playing');
 });
-addEventListener('keyup',e=>keys[e.code]=false);
 
-let velocity=new THREE.Vector3(),direction=new THREE.Vector3(),walkTime=0;
-const highlightTimers=new WeakMap();
-
-function highlightNearest(){
- let nearest=null,dist=Infinity;
- scene.traverse(o=>{
-  if(o.isMesh&&o.name==='head housing'){
-   const d=o.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);
-   if(d<dist){dist=d;nearest=o;}
+addEventListener('keydown', e => {
+  if (e.code === 'Escape' && isPlaying) {
+    isPlaying = false;
+    document.body.classList.remove('playing');
   }
- });
- if(nearest&&dist<5){
-  nearest.material.emissive=new THREE.Color(0x254a50);
-  nearest.material.emissiveIntensity=.42;
-  clearTimeout(highlightTimers.get(nearest));
-  const t=setTimeout(()=>{
-   nearest.material.emissive.set(0x000000);
-   nearest.material.emissiveIntensity=0;
-  },850);
-  highlightTimers.set(nearest,t);
- }
-}
+});
 
-const clock=new THREE.Clock();
-const smoothExp=(target,current,dt,rate)=>THREE.MathUtils.damp(current,target,rate,dt);
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
 
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- if(autoWalk){
-  autoTimer+=dt;
-  const u=Math.min(autoTimer/AUTO_DURATION,1);
-  const pos=tourPath.getPointAt(u);
-  const tgt=lookPath.getPointAt(u);
-  walkTime+=dt*5.5;
-  camera.position.set(pos.x,pos.y+Math.sin(walkTime*7.8)*.014,pos.z);
-  camera.lookAt(tgt);
-  if(u>=1)setAutoMode(false);
- } else if(controls.isLocked){
-  direction.set(Number(keys.KeyD||keys.ArrowRight)-Number(keys.KeyA||keys.ArrowLeft),0,Number(keys.KeyS||keys.ArrowDown)-Number(keys.KeyW||keys.ArrowUp));
-  if(direction.lengthSq()>0)direction.normalize();
-  const fast=keys.ShiftLeft||keys.ShiftRight?4.0:2.15;
-  velocity.x=smoothExp(direction.x*fast,velocity.x,dt,10);
-  velocity.z=smoothExp(direction.z*fast,velocity.z,dt,10);
-  controls.moveRight(velocity.x*dt);
-  controls.moveForward(-velocity.z*dt);
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.45,3.45);
-  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-17.8,17.6);
-  walkTime+=dt*(Math.abs(velocity.x)+Math.abs(velocity.z));
-  camera.position.y=1.68+Math.sin(walkTime*7.8)*Math.min(.018,(Math.abs(velocity.x)+Math.abs(velocity.z))*.004);
- }
- dustPoints.rotation.y+=dt*.003;
- renderer.render(scene,camera);
+  if (isPlaying) {
+    elapsed += dt;
+    const u = Math.min(elapsed / DURATION, 1);
+    const pos = chestPath.getPointAt(u);
+    const tgt = lookPath.getPointAt(u);
+
+    // Goyangan langkah alami kamera di dada (chest bob + sedikit sway)
+    const stepPhase = elapsed * 9.5;
+    const bobY = Math.sin(stepPhase) * 0.022;
+    const swayX = Math.cos(stepPhase * 0.5) * 0.016;
+
+    camera.position.set(pos.x + swayX, pos.y + bobY, pos.z);
+    camera.lookAt(tgt.x + swayX * 0.6, tgt.y + bobY * 0.5, tgt.z);
+    camera.rotation.z += Math.sin(stepPhase * 0.5) * 0.008;
+
+    if (u >= 1) {
+      isPlaying = false;
+      document.body.classList.remove('playing');
+    }
+  }
+
+  // Gerak halus ayam & embun pagi
+  chicken.rotation.y = Math.sin(performance.now() * 0.003) * 0.4;
+  dustPoints.position.y = Math.sin(performance.now() * 0.001) * 0.08;
+
+  renderer.render(scene, camera);
 }
 animate();
 
-function updateSize(){
- const w=holder.clientWidth||innerWidth;
- const h=holder.clientHeight||innerHeight;
- camera.aspect=w/h;
- camera.updateProjectionMatrix();
- renderer.setSize(w,h);
+function onResize() {
+  const w = holder.clientWidth || innerWidth;
+  const h = holder.clientHeight || innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
 }
-addEventListener('resize',updateSize);
+addEventListener('resize', onResize);
 </script>
 </body>
 </html>
